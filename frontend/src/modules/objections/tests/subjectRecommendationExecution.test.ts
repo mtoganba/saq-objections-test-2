@@ -12,16 +12,15 @@ import {
 import { readTemplate } from "../services/recommendationWord";
 import {
   initialSubjectExecution,
+  subjectCabinetRequisites,
   submitSubjectExecution,
 } from "../services/subjectExecution";
 
 const data = {
   result: "Другое",
   text: "Рекомендация исполнена.\nПодтверждение приложено.",
-  position: "Директор, ТОО «Тест»",
+  position: "Директор",
   signer: "Ахметов А. Е.",
-  executor: "Серикова Д. М.",
-  phone: "+7 700 000 00 00",
   files: [{ name: "акт.txt", dataUrl: "data:text/plain;base64,YQ==" }],
 };
 
@@ -55,6 +54,11 @@ test("Ответ объекта регистрируется и виден с п
     ).find((e) => e.type === "response")!;
     assert.equal(row.letter?.kind, "execution");
     assert.equal(row.letter?.signer, data.signer);
+    const cabinet = subjectCabinetRequisites(r, c);
+    assert.ok(cabinet.org && cabinet.executor && cabinet.phone);
+    assert.equal(row.letter?.position, `${data.position}, ${cabinet.org}`);
+    assert.equal(row.letter?.executor, cabinet.executor);
+    assert.equal(row.letter?.phone, cabinet.phone);
     assert.equal(row.files?.length, 1);
     assert.equal(registeredRecommendationDocumentNumber(r, row), number);
   }
@@ -83,7 +87,7 @@ test("Доработка открывается с прошлым ответом
 test("Чужой кабинет, повторная отправка и пустые реквизиты отклоняются", () => {
   const { state, id } = example();
   assert.throws(() => submitSubjectExecution(state, id, "subject2", data), /адресат/);
-  for (const key of ["text", "result", "position", "signer", "executor"])
+  for (const key of ["text", "result", "position", "signer"])
     assert.throws(() => submitSubjectExecution(state, id, "subject", { ...data, [key]: " " }));
   const next = submitSubjectExecution(state, id, "subject", data);
   assert.throws(() => submitSubjectExecution(next, id, "subject", data), /уже направлен/);
@@ -97,10 +101,13 @@ test("Реквизиты объекта попадают в бланк Word, о�
     file.byteOffset,
     file.byteOffset + file.byteLength,
   ) as ArrayBuffer;
+  const { state, id } = example();
+  const { r, c } = find(state, id);
+  const cabinet = subjectCabinetRequisites(r, c);
   const xml = new TextDecoder().decode(
-    readTemplate(bytes).render(subjectExecutionLetter(data)),
+    readTemplate(bytes).render(subjectExecutionLetter(data, cabinet)),
   );
-  for (const value of [data.position, data.signer, data.executor, data.phone])
+  for (const value of [data.position, data.signer, cabinet.org, cabinet.executor, cabinet.phone])
     assert.ok(xml.includes(value));
   assert.ok(!xml.includes("{{"));
 });
