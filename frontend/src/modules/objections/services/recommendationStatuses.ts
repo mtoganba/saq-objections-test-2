@@ -46,7 +46,7 @@ export function recommendationStatuses(
           : r.status === "return_revision"
             ? "Черновик"
             : "На согласовании";
-    return { recommendation: "Ответ получен", internal };
+    return { recommendation: "Рассмотрение ответа", internal };
   }
   if (davga)
     return r.status === "returned"
@@ -68,7 +68,7 @@ export function recommendationStatuses(
 export function recommendationStatusOptions(role: Role) {
   const davga = davgaRoles.includes(role);
   const recommendation = davga
-    ? ["Подготовка", "Направлена", "Ответ получен", "На доработке", "Исполнена"]
+    ? ["Подготовка", "Направлена", "Рассмотрение ответа", "На доработке", "Исполнена"]
     : ["На исполнении", "Ответ направлен", "На доработке", "Исполнена"];
   const internal = davga
     ? [

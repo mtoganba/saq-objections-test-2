@@ -10,7 +10,7 @@ export const RECOMMENDATION_STATUS_LABELS: Record<
   signature: "На подписании",
   recommendation_revision: "На доработке у рабочего органа",
   sent: "Направлена",
-  answered: "Ответ получен",
+  answered: "Рассмотрение ответа",
   acceptance_approval: "Принятие на согласовании",
   acceptance_director_approval: "Принятие на согласовании",
   acceptance_signature: "Принятие на подписании",
