@@ -1,4 +1,4 @@
-import type { RecommendationLetter } from "./recommendationLetters";
+import { signatureMark, type RecommendationLetter } from "./recommendationLetters";
 import { formatDate } from "../../../utils/dateFormat";
 
 // Только два собственных шаблона. В обоих несжатый document.xml идёт последним,
@@ -38,7 +38,9 @@ export function readTemplate(bytes: ArrayBuffer) {
           const fields: Record<string, string> = {
             recipient: letter.recipient,
             position: letter.position,
-            signer: letter.signer,
+            signer: [letter.signer, signatureMark(letter)]
+              .filter(Boolean)
+              .join("\n"),
             executor: letter.executor,
             number: letter.number || "________",
             date: letter.date ? formatDate(letter.date) : "________",
