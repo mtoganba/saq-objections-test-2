@@ -1,4 +1,5 @@
 import { ROLES } from "../../../data/constants";
+import { SUBJECT_EXECUTORS } from "../../../data/subjectProfiles";
 import type {
   CaseDocument,
   CaseRecommendation,
@@ -20,14 +21,36 @@ export type SubjectExecution = {
   text: string;
   position: string;
   signer: string;
-  executor: string;
-  phone: string;
   files: { name: string; dataUrl: string }[];
 };
 
 export function isSubjectRecommendation(r: CaseRecommendation) {
   const role = recommendationRecipientRole(r);
   return r.channel !== "external" && !!role && isSubjectRole(role);
+}
+
+/** Реквизиты, которые объект не вводит: они известны из его кабинета. */
+export function subjectCabinetRequisites(
+  r: CaseRecommendation,
+  c: ObjectionCase | undefined,
+) {
+  const { fullName, phone } =
+    SUBJECT_EXECUTORS[
+      recommendationRecipientRole(r) === "subject2" ? "subject2" : "subject"
+    ];
+  return {
+    org: c ? recommendationAddressee(c, "subject") : "",
+    executor: fullName,
+    phone,
+  };
+}
+
+/** Организация подставляется в письмо сама, поэтому в поле остаётся только должность. */
+function positionOnly(position: string, org: string) {
+  const value = position.trim();
+  return org && value.endsWith(org)
+    ? value.slice(0, -org.length).replace(/[\s,]+$/, "")
+    : value;
 }
 
 /** При доработке форма открывается с прошлым ответом, как в кабинете ДВГА. */
@@ -41,10 +64,11 @@ export function initialSubjectExecution(
     return {
       result: previous.executionResult || r.executionResult || "",
       text: previous.text,
-      position: previous.letter?.position || "",
+      position: positionOnly(
+        previous.letter?.position || "",
+        subjectCabinetRequisites(r, c).org,
+      ),
       signer: previous.letter?.signer || "",
-      executor: previous.letter?.executor || "",
-      phone: previous.letter?.phone || "",
       files: documents
         .filter(
           (d) =>
@@ -64,12 +88,8 @@ export function initialSubjectExecution(
   return {
     result: "",
     text: "",
-    position: appeal?.signerPosition
-      ? `${appeal.signerPosition}, ${recommendationAddressee(c!, "subject")}`
-      : "",
+    position: appeal?.signerPosition || "",
     signer: appeal?.signerName || "",
-    executor: "",
-    phone: "",
     files: [],
   };
 }
@@ -82,8 +102,7 @@ export function submitSubjectExecution(
 ) {
   const s = structuredClone(state);
   const r = s.recommendations.find((item) => item.id === id);
-  if (!r || !isSubjectRecommendation(r))
-    throw Error("Рекомендация не найдена");
+  if (!r || !isSubjectRecommendation(r)) throw Error("Рекомендация не найдена");
   const recipientRole = recommendationRecipientRole(r)!;
   if (role !== "demo-superuser" && role !== recipientRole)
     throw Error("Ответ может направить только адресат рекомендации");
@@ -93,8 +112,10 @@ export function submitSubjectExecution(
   if (!c) throw Error("Обращение не найдено");
   if (!data.result.trim() || !data.text.trim())
     throw Error("Укажите результат исполнения и заполните ответ.");
-  if (!data.position.trim() || !data.signer.trim() || !data.executor.trim())
-    throw Error("Укажите должность и Ф.И.О. подписанта, а также исполнителя.");
+  const cabinet = subjectCabinetRequisites(r, c);
+  const position = positionOnly(data.position, cabinet.org);
+  if (!position || !data.signer.trim())
+    throw Error("Укажите должность и Ф.И.О. подписанта.");
 
   r.answer = data.text.trim();
   r.executionResult = data.result;
@@ -103,7 +124,7 @@ export function submitSubjectExecution(
   r.revisionDueDate = undefined;
   r.responseVersion = (r.responseVersion || 0) + 1;
   const letter = {
-    ...subjectExecutionLetter(data),
+    ...subjectExecutionLetter({ ...data, position }, cabinet),
     date: s.date,
     number:
       recommendationNumber(r) +

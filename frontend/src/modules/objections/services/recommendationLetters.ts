@@ -74,22 +74,19 @@ export function outgoingLetter(
 const DAVGA_ADDRESSEE =
   "Қазақстан Республикасының Қаржы министрлігінің Ішкі мемлекеттік аудит жөніндегі апелляция департаменті";
 
-/** Ответ объекта аудита: тот же бланк, что у ДВГА, реквизиты вводит сам объект. */
-export function subjectExecutionLetter(data: {
-  text: string;
-  position: string;
-  signer: string;
-  executor: string;
-  phone?: string;
-}): RecommendationLetter {
+/** Ответ объекта аудита: тот же бланк, что у ДВГА, организация и исполнитель берутся из кабинета. */
+export function subjectExecutionLetter(
+  data: { text: string; position: string; signer: string },
+  cabinet: { org: string; executor: string; phone: string },
+): RecommendationLetter {
   return {
     kind: "execution",
     body: data.text.trim(),
     recipient: DAVGA_ADDRESSEE,
-    position: data.position.trim(),
+    position: [data.position.trim(), cabinet.org].filter(Boolean).join(", "),
     signer: data.signer.trim(),
-    executor: data.executor.trim(),
-    phone: data.phone?.trim() || undefined,
+    executor: cabinet.executor,
+    phone: cabinet.phone,
   };
 }
 export function executionLetter(

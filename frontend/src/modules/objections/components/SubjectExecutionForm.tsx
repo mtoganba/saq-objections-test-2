@@ -9,6 +9,7 @@ import { EXECUTION_RESULT_OPTIONS } from "../recommendationPresentation";
 import { subjectExecutionLetter } from "../services/recommendationLetters";
 import {
   initialSubjectExecution,
+  subjectCabinetRequisites,
   type SubjectExecution,
 } from "../services/subjectExecution";
 import { readAttachment } from "./RecommendationPanel";
@@ -16,10 +17,8 @@ import { LetterPreview } from "./RecommendationPrint";
 import { SaqAttachment } from "./SaqAttachment";
 
 const requisites = [
-  ["position", "Должность подписанта и наименование организации", true],
-  ["signer", "Ф.И.О. подписанта", true],
-  ["executor", "Ф.И.О. исполнителя", true],
-  ["phone", "Телефон исполнителя", false],
+  ["position", "Должность подписанта"],
+  ["signer", "Ф.И.О. подписанта"],
 ] as const;
 
 export function SubjectExecutionForm({
@@ -95,7 +94,12 @@ export function SubjectExecutionForm({
           <Notice tone="amber">{r.returnReason}</Notice>
         )}
         {print ? (
-          <LetterPreview letter={subjectExecutionLetter(draft)} />
+          <LetterPreview
+            letter={subjectExecutionLetter(
+              draft,
+              subjectCabinetRequisites(r, caseItem),
+            )}
+          />
         ) : (
           <fieldset disabled={busy}>
             <label className="field">
@@ -151,14 +155,13 @@ export function SubjectExecutionForm({
               ))}
             </div>
             <div className="form-grid">
-              {requisites.map(([key, label, required]) => (
+              {requisites.map(([key, label]) => (
                 <label className="field" key={key}>
                   <span>
-                    {label}
-                    {required && <span className="required"> *</span>}
+                    {label} <span className="required">*</span>
                   </span>
                   <input
-                    type={key === "phone" ? "tel" : "text"}
+                    type="text"
                     value={draft[key]}
                     onChange={(e) => patch({ [key]: e.target.value })}
                   />
