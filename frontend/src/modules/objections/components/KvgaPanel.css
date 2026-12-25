@@ -532,11 +532,14 @@
 .recommendations-registry-table th:nth-child(7) { width: 10%; }
 .recommendations-registry-table th:nth-child(8) { width: 14%; }
 .recommendations-registry-table th:nth-child(9) { width: 16%; }
-.rec-table-authority th:nth-child(1) { width: 5%; }
-.rec-table-authority th:nth-child(2) { width: 22%; }
-.rec-table-authority th:nth-child(3), .rec-table-authority th:nth-child(4) { width: 14%; }
-.rec-table-authority th:nth-child(5) { width: 20%; }
-.rec-table-authority th:nth-child(6) { width: 25%; }
+.rec-table-authority th:nth-child(1) { width: 20%; }
+.rec-table-authority th:nth-child(2) { width: 15%; }
+.rec-table-authority th:nth-child(3) { width: 16%; }
+.rec-table-authority th:nth-child(4) { width: 12%; }
+.rec-table-authority th:nth-child(5) { width: 19%; }
+.rec-table-authority th:nth-child(6) { width: 18%; }
+.rec-table-assignments th:nth-child(7) { width: 110px; }
+.rec-table-assignments .badge.red { display: table; margin-top: 4px; }
 .rec-table-director { min-width: 1050px; }
 .rec-table-director th:nth-child(1) { width: 4%; }
 .rec-table-director th:nth-child(2) { width: 11%; }

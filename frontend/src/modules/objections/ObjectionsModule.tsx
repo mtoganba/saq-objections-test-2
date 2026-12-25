@@ -2513,7 +2513,7 @@ export default function ObjectionsModule() {
           />
         )}
       {model.route.page === "assignments" && authority && (
-        <AuthorityAssignments rows={assignments} date={model.state.date} open={openAssignment} openRecommendation={openRecommendation}/>
+        <AuthorityAssignments rows={assignments} recommendations={visibleRecommendations} role={model.role} actor={actor} date={model.state.date} open={openAssignment} openRecommendation={openRecommendation}/>
       )}
       {model.route.page === "notifications" && (
         <NotificationsPage

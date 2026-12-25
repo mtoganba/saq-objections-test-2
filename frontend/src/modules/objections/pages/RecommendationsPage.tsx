@@ -2,6 +2,10 @@ import { executorName, isDavga } from "../services/recommendationHistory";
 import { useEffect, useState } from "react";
 import { recommendationStatuses, recommendationStatusOptions } from "../services/recommendationStatuses";
 import { Button, Notice, PageHeading } from "../../../components/ui";
+import {
+  AuthorityRecommendationCells,
+  AuthorityRecommendationHead,
+} from "../components/AuthorityRecommendationColumns";
 import type { CaseRecommendation, Role } from "../../../types";
 import { formatDate } from "../../../utils/dateFormat";
 import {
@@ -168,22 +172,22 @@ export default function RecommendationsPage({
               className={`registry-table recommendations-registry-table ${authority ? "rec-table-authority" : role === "director" ? "rec-table-director" : ""}`}
             >
               <thead>
-                <tr>
-                  <th>№</th>
-                  <th>Регистрационный номер</th>
-                  {!authority && (
-                    <>
-                      <th>Кому направлена</th>
-                      <th>Способ направления</th>
-                    </>
-                  )}
-                  {role === "director" && <th>Исполнитель рабочего органа</th>}
-                  <th>Дата направления</th>
-                  <th>Срок исполнения</th>
-                  {!authority && <th>№ обращения</th>}
-                  <th>Статус рекомендации</th>
-                  <th>Внутренний статус</th>
-                </tr>
+                {authority ? (
+                  <AuthorityRecommendationHead />
+                ) : (
+                  <tr>
+                    <th>№</th>
+                    <th>Регистрационный номер</th>
+                    <th>Кому направлена</th>
+                    <th>Способ направления</th>
+                    {role === "director" && <th>Исполнитель рабочего органа</th>}
+                    <th>Дата направления</th>
+                    <th>Срок исполнения</th>
+                    <th>№ обращения</th>
+                    <th>Статус рекомендации</th>
+                    <th>Внутренний статус</th>
+                  </tr>
+                )}
               </thead>
               <tbody>
                 {filtered.map((recommendation, index) => (
@@ -201,16 +205,22 @@ export default function RecommendationsPage({
                       }
                     }}
                   >
-                    <td>
-                      <strong>{index + 1}</strong>
-                    </td>
-                    <td>
-                      {recommendation.letter?.number ||
-                        recommendation.registrationNumber ||
-                        "—"}
-                    </td>
-                    {!authority && (
+                    {authority ? (
+                      <AuthorityRecommendationCells
+                        recommendation={recommendation}
+                        role={role}
+                        actor={actor}
+                      />
+                    ) : (
                       <>
+                        <td>
+                          <strong>{index + 1}</strong>
+                        </td>
+                        <td>
+                          {recommendation.letter?.number ||
+                            recommendation.registrationNumber ||
+                            "—"}
+                        </td>
                         <td>
                           {recommendation.recipient}
                           {isDavga(role) && recommendation.routing && (
@@ -225,39 +235,39 @@ export default function RecommendationsPage({
                             ? recommendation.deliveryPath || "Другая система"
                             : "Кабинет SAQ"}
                         </td>
+                        {role === "director" && (
+                          <td>
+                            {recommendation.letter?.executor ||
+                              recommendation.executor ||
+                              "—"}
+                          </td>
+                        )}
+                        <td>
+                          {recommendation.sentAt
+                            ? formatDate(recommendation.sentAt)
+                            : "—"}
+                        </td>
+                        <td>
+                          {formatDate(
+                            recommendation.revisionDueDate ||
+                              recommendation.dueDate,
+                          )}
+                        </td>
+                        <td>{recommendation.caseReference}</td>
+                        <td>
+                          <span
+                            className={`badge ${recommendationStatusTone(recommendation.status)}`}
+                          >
+                            {recommendationStatuses(recommendation, role, actor).recommendation}
+                          </span>
+                        </td>
+                        <td>
+                          <span className={`badge ${recommendationStatusTone(recommendation.status)}`}>
+                            {recommendationStatuses(recommendation, role, actor).internal}
+                          </span>
+                        </td>
                       </>
                     )}
-                    {role === "director" && (
-                      <td>
-                        {recommendation.letter?.executor ||
-                          recommendation.executor ||
-                          "—"}
-                      </td>
-                    )}
-                    <td>
-                      {recommendation.sentAt
-                        ? formatDate(recommendation.sentAt)
-                        : "—"}
-                    </td>
-                    <td>
-                      {formatDate(
-                        recommendation.revisionDueDate ||
-                          recommendation.dueDate,
-                      )}
-                    </td>
-                    {!authority && <td>{recommendation.caseReference}</td>}
-                    <td>
-                      <span
-                        className={`badge ${recommendationStatusTone(recommendation.status)}`}
-                      >
-                        {recommendationStatuses(recommendation, role, actor).recommendation}
-                      </span>
-                    </td>
-                    <td>
-                      <span className={`badge ${recommendationStatusTone(recommendation.status)}`}>
-                        {recommendationStatuses(recommendation, role, actor).internal}
-                      </span>
-                    </td>
                   </tr>
                 ))}
               </tbody>
