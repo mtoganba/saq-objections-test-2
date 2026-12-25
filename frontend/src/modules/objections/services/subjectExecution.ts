@@ -1,0 +1,157 @@
+import { ROLES } from "../../../data/constants";
+import type {
+  CaseDocument,
+  CaseRecommendation,
+  DemoState,
+  ObjectionCase,
+  Role,
+} from "../../../types";
+import { recommendationRecipientRole } from "../recommendationPresentation";
+import {
+  recommendationAddressee,
+  recommendationNumber,
+  subjectExecutionLetter,
+} from "./recommendationLetters";
+import { notifyDavgaRecommendationResponse } from "./recommendationRoute";
+import { isSubjectRole } from "./saqCabinets";
+
+export type SubjectExecution = {
+  result: string;
+  text: string;
+  position: string;
+  signer: string;
+  executor: string;
+  phone: string;
+  files: { name: string; dataUrl: string }[];
+};
+
+export function isSubjectRecommendation(r: CaseRecommendation) {
+  const role = recommendationRecipientRole(r);
+  return r.channel !== "external" && !!role && isSubjectRole(role);
+}
+
+/** При доработке форма открывается с прошлым ответом, как в кабинете ДВГА. */
+export function initialSubjectExecution(
+  r: CaseRecommendation,
+  c: ObjectionCase | undefined,
+  documents: CaseDocument[],
+): SubjectExecution {
+  const previous = r.activity?.filter((e) => e.type === "response").at(-1);
+  if (previous)
+    return {
+      result: previous.executionResult || r.executionResult || "",
+      text: previous.text,
+      position: previous.letter?.position || "",
+      signer: previous.letter?.signer || "",
+      executor: previous.letter?.executor || "",
+      phone: previous.letter?.phone || "",
+      files: documents
+        .filter(
+          (d) =>
+            d.recommendationId === r.id &&
+            d.recommendationActivityId === previous.id &&
+            d.kind === "recommendation-response-attachment" &&
+            d.dataUrl,
+        )
+        .map((d) => ({ name: d.filename || d.name, dataUrl: d.dataUrl! })),
+    };
+  // Подписант обращения известен, только если его подавал сам объект аудита.
+  const objectBin = c?.agendaDetails?.auditObjectBin?.replace(/\D/g, "");
+  const appeal =
+    c && (!objectBin || objectBin === c.bin.replace(/\D/g, ""))
+      ? c.subjectAppeal?.draft
+      : undefined;
+  return {
+    result: "",
+    text: "",
+    position: appeal?.signerPosition
+      ? `${appeal.signerPosition}, ${recommendationAddressee(c!, "subject")}`
+      : "",
+    signer: appeal?.signerName || "",
+    executor: "",
+    phone: "",
+    files: [],
+  };
+}
+
+export function submitSubjectExecution(
+  state: DemoState,
+  id: string,
+  role: Role,
+  data: SubjectExecution,
+) {
+  const s = structuredClone(state);
+  const r = s.recommendations.find((item) => item.id === id);
+  if (!r || !isSubjectRecommendation(r))
+    throw Error("Рекомендация не найдена");
+  const recipientRole = recommendationRecipientRole(r)!;
+  if (role !== "demo-superuser" && role !== recipientRole)
+    throw Error("Ответ может направить только адресат рекомендации");
+  if (!["sent", "returned"].includes(r.status))
+    throw Error("Ответ по этой рекомендации уже направлен");
+  const c = s.cases.find((item) => item.id === r.caseId);
+  if (!c) throw Error("Обращение не найдено");
+  if (!data.result.trim() || !data.text.trim())
+    throw Error("Укажите результат исполнения и заполните ответ.");
+  if (!data.position.trim() || !data.signer.trim() || !data.executor.trim())
+    throw Error("Укажите должность и Ф.И.О. подписанта, а также исполнителя.");
+
+  r.answer = data.text.trim();
+  r.executionResult = data.result;
+  r.status = "answered";
+  r.answeredAt = s.date;
+  r.revisionDueDate = undefined;
+  r.responseVersion = (r.responseVersion || 0) + 1;
+  const letter = {
+    ...subjectExecutionLetter(data),
+    date: s.date,
+    number:
+      recommendationNumber(r) +
+      "-О" +
+      (r.responseVersion > 1 ? "-" + r.responseVersion : ""),
+  };
+  const activityId = `${r.id}-response-${r.responseVersion}`;
+  (r.activity ??= []).push({
+    id: activityId,
+    date: s.date,
+    actor: ROLES[recipientRole],
+    type: "response",
+    title:
+      r.responseVersion > 1
+        ? `Повторное исполнение № ${r.responseVersion}`
+        : "Исполнение рекомендации направлено",
+    text: r.answer,
+    executionResult: r.executionResult,
+    letter,
+  });
+  const link = {
+    author: ROLES[recipientRole],
+    date: s.date,
+    recommendationId: r.id,
+    recommendationActivityId: activityId,
+  };
+  c.documents.push(
+    {
+      ...link,
+      kind: "recommendation-response",
+      name: "Ответ об исполнении № " + letter.number,
+      text: r.answer,
+    },
+    ...data.files.map((file) => ({
+      ...link,
+      kind: "recommendation-response-attachment",
+      name: file.name,
+      filename: file.name,
+      text: "Вложение к ответу на рекомендацию",
+      dataUrl: file.dataUrl,
+    })),
+  );
+  c.history.push({
+    date: s.date,
+    actor: ROLES[recipientRole],
+    title: "Направлен ответ на рекомендацию",
+    text: r.executionResult,
+  });
+  notifyDavgaRecommendationResponse(s, r);
+  return s;
+}

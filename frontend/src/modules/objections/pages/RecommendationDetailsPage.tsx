@@ -36,6 +36,11 @@ import {
   type RouteAction,
 } from "../services/recommendationRoute";
 import { RecommendationPanel } from "../components/RecommendationPanel";
+import { SubjectExecutionForm } from "../components/SubjectExecutionForm";
+import {
+  isSubjectRecommendation,
+  type SubjectExecution,
+} from "../services/subjectExecution";
 import { recommendationStatuses } from "../services/recommendationStatuses";
 import { registeredRecommendationDocumentNumber } from "../services/registeredRecommendationDocuments";
 import { revisionDraft } from "../services/recommendationDavgaRevision";
@@ -47,6 +52,7 @@ export default function RecommendationDetailsPage({
   onBack,
   onOpenCase,
   onSubmitResponse,
+  onSubmitSubjectExecution,
   onRecordExternalResponse,
   onAcceptResponse,
   onReturnForRevision,
@@ -71,6 +77,10 @@ export default function RecommendationDetailsPage({
     answer: string,
     result: string,
     files: File[],
+  ) => void | Promise<void>;
+  onSubmitSubjectExecution: (
+    id: string,
+    data: SubjectExecution,
   ) => void | Promise<void>;
   onRecordExternalResponse: (
     id: string,
@@ -645,7 +655,16 @@ export default function RecommendationDetailsPage({
           </form>
         </Modal>
       )}
-      {responseOpen && (
+      {responseOpen && isSubjectRecommendation(recommendation) && (
+        <SubjectExecutionForm
+          item={recommendation}
+          caseItem={caseItem}
+          documents={documents}
+          submit={(data) => onSubmitSubjectExecution(recommendation.id, data)}
+          close={() => setResponseOpen(false)}
+        />
+      )}
+      {responseOpen && !isSubjectRecommendation(recommendation) && (
         <Modal
           title={
             recommendation.channel === "external"

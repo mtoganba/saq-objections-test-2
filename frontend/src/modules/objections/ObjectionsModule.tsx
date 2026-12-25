@@ -4,6 +4,7 @@ import { canSeeRecommendation, executeRecommendation, recommendationAssignments,
 import { staffLabel } from "./services/authorityDirectory";
 import { returnDavgaDraft, resubmitDavgaDraft, recallDavgaRecommendation, recipientCanSeeRecommendationDocument } from "./services/recommendationDavgaRevision";
 import { visibleForRole, recommendationRecipientRole } from "./recommendationPresentation";
+import { submitSubjectExecution } from "./services/subjectExecution";
 import AuthorityAssignments from "./pages/AuthorityAssignments";
 import { draftAttachments } from "./components/KvgaReview";
 import AuthorityPanel, { AuthorityStaff, KvgaDirectory } from "./components/KvgaPanel";
@@ -2579,6 +2580,12 @@ export default function ObjectionsModule() {
                 if (target) openCase(target);
               }}
               onSubmitResponse={submitRecommendationResponse}
+              onSubmitSubjectExecution={(id, data) =>
+                model.commit(
+                  submitSubjectExecution(model.state, id, model.role, data),
+                  "Ответ на рекомендацию направлен рабочему органу",
+                )
+              }
               onRecordExternalResponse={recordExternalRecommendationResponse}
               onAcceptResponse={acceptRecommendationResponse}
               onReturnForRevision={returnRecommendationForRevision}

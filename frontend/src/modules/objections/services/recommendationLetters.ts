@@ -71,6 +71,27 @@ export function outgoingLetter(
         : DEMO_USER.fullName,
   };
 }
+const DAVGA_ADDRESSEE =
+  "Қазақстан Республикасының Қаржы министрлігінің Ішкі мемлекеттік аудит жөніндегі апелляция департаменті";
+
+/** Ответ объекта аудита: тот же бланк, что у ДВГА, реквизиты вводит сам объект. */
+export function subjectExecutionLetter(data: {
+  text: string;
+  position: string;
+  signer: string;
+  executor: string;
+  phone?: string;
+}): RecommendationLetter {
+  return {
+    kind: "execution",
+    body: data.text.trim(),
+    recipient: DAVGA_ADDRESSEE,
+    position: data.position.trim(),
+    signer: data.signer.trim(),
+    executor: data.executor.trim(),
+    phone: data.phone?.trim() || undefined,
+  };
+}
 export function executionLetter(
   text: string,
   executor: string,
@@ -80,8 +101,7 @@ export function executionLetter(
   return {
     kind: "execution",
     body: text,
-    recipient:
-      "Қазақстан Республикасының Қаржы министрлігінің Ішкі мемлекеттік аудит жөніндегі апелляция департаменті",
+    recipient: DAVGA_ADDRESSEE,
     position:
       signer === dvgaHead
         ? "Ішкі мемлекеттік аудит департаментінің басшысы"

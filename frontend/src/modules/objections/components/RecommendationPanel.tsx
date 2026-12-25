@@ -403,7 +403,7 @@ export function RecommendationPanel({ item: r, actor, act }: Props) {
   );
 }
 
-async function readAttachment(file: File) {
+export async function readAttachment(file: File) {
   if (
     file.size > 2 * 1024 * 1024 ||
     !/\.(pdf|png|jpe?g|docx?|xlsx?|txt)$/i.test(file.name)
