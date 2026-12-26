@@ -7,6 +7,7 @@ import { registeredRecommendationDocumentNumber } from "../services/registeredRe
 import { recommendationHistory } from "../services/recommendationHistory";
 import {
   recommendationNumber,
+  signatureMark,
   subjectExecutionLetter,
 } from "../services/recommendationLetters";
 import { readTemplate } from "../services/recommendationWord";
@@ -54,6 +55,7 @@ test("Ответ объекта регистрируется и виден с п
     ).find((e) => e.type === "response")!;
     assert.equal(row.letter?.kind, "execution");
     assert.equal(row.letter?.signer, data.signer);
+    assert.equal(row.letter?.signedAt, next.date);
     const cabinet = subjectCabinetRequisites(r, c);
     assert.ok(cabinet.org && cabinet.executor && cabinet.phone);
     assert.equal(row.letter?.position, `${data.position}, ${cabinet.org}`);
@@ -110,4 +112,10 @@ test("Реквизиты объекта попадают в бланк Word, о�
   for (const value of [data.position, data.signer, cabinet.org, cabinet.executor, cabinet.phone])
     assert.ok(xml.includes(value));
   assert.ok(!xml.includes("{{"));
+  assert.ok(!xml.includes("Подписано ЭЦП"));
+
+  const signed = find(submitSubjectExecution(state, id, "subject", data), id)
+    .r.activity!.at(-1)!.letter!;
+  const signedXml = new TextDecoder().decode(readTemplate(bytes).render(signed));
+  assert.ok(signedXml.includes(signatureMark(signed)!));
 });

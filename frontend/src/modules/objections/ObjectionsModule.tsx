@@ -2583,7 +2583,7 @@ export default function ObjectionsModule() {
               onSubmitSubjectExecution={(id, data) =>
                 model.commit(
                   submitSubjectExecution(model.state, id, model.role, data),
-                  "Ответ на рекомендацию направлен рабочему органу",
+                  "Ответ подписан и направлен в ДАВГА",
                 )
               }
               onRecordExternalResponse={recordExternalRecommendationResponse}
