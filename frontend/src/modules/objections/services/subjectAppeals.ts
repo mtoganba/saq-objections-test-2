@@ -1,4 +1,5 @@
 import { makeCase } from "../../../data/objections";
+import { SVA_AUDIT_REPORTS } from "../../../data/svaAuditReports";
 import { testAuditReportDetails, testAuditReportPoints } from "../../../data/subjectAuditReportResults";
 import type {
   DemoState,
@@ -61,8 +62,12 @@ export function subjectAuditReports(
   return auditReportsFromSources(cases.filter(c => subjectRoleForIdentifier(c.bin) === role));
 }
 
-/** Для регистрации входящего документа поиск охватывает источники ВГА всех объектов. */
-export function findWorkAuditReports(cases: readonly ObjectionCase[], number: string): SubjectAuditReport[] {
+/** Для регистрации входящего документа поиск охватывает отчёты модулей ВГА и СВА всех объектов. */
+export function findWorkAuditReports(
+  cases: readonly ObjectionCase[],
+  number: string,
+  svaReports: readonly SubjectAuditReport[] = SVA_AUDIT_REPORTS,
+): SubjectAuditReport[] {
   const normalize = (value: string) => value.trim().replace(/^№\s*/, "").replace(/\s+/g, "").toUpperCase();
   const query = normalize(number);
   if (!query) return [];
@@ -77,7 +82,10 @@ export function findWorkAuditReports(cases: readonly ObjectionCase[], number: st
     }
     return [{ ...c, issues }];
   });
-  return auditReportsFromSources(sources);
+  return [
+    ...auditReportsFromSources(sources),
+    ...structuredClone(svaReports.filter(report => normalize(report.number) === query)),
+  ];
 }
 
 function auditReportsFromSources(cases: readonly ObjectionCase[]): SubjectAuditReport[] {

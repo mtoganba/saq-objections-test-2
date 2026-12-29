@@ -837,6 +837,8 @@ export interface SubjectAuditReport {
   prescriptionSubtype?: "audit" | "preventive";
   relatedAuditReport?: { number: string; date: string };
   available?: boolean;
+  /** Модуль-источник отчёта. Без значения — ВГА. */
+  sourceModule?: "СВА";
   sourceCaseId: string;
   number: string;
   date: string;
