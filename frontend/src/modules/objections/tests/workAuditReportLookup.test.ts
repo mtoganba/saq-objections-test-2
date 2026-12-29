@@ -59,3 +59,18 @@ test("при уточнении описания в ответ органа по
   points[1].auditProgramResult!.name = "Изменение источника";
   assert.equal(savedQuestion.auditProgramResult!.name, "Представительские расходы");
 });
+
+test("поиск по номеру охватывает модули ВГА и СВА", () => {
+  const { cases } = initialState();
+  const [sva, ...rest] = findWorkAuditReports(cases, "№ 12-сва");
+  assert.equal(rest.length, 0);
+  assert.equal(sva.sourceModule, "СВА");
+  assert.ok(sva.orgTranslations?.ru && sva.orgTranslations.kk);
+  assert.ok(sva.addressTranslations?.ru && sva.addressTranslations.kk);
+  assert.match(sva.bin, /^\d{12}$/);
+  assert.ok(sva.issuer && sva.date && sva.points.length);
+
+  const both = findWorkAuditReports(cases, "1-АО", [{ ...sva, number: "1-АО" }]);
+  assert.deepEqual(both.map(r => r.sourceModule), [undefined, "СВА"]);
+  assert.deepEqual(subjectAuditReports(cases, "subject2").filter(r => r.sourceModule), []);
+});

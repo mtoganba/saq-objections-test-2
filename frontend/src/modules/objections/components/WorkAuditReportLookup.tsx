@@ -49,14 +49,14 @@ export default function WorkAuditReportLookup({ cases, report, language, onSelec
       <input name="documentDate" type="date" required readOnly value={report?.date ?? ""} />
     </label>
     {report && <p className="work-audit-status" role="status">
-      {report.orgTranslations?.[language] || report.org} · {report.identifierType} {report.bin}
+      {report.orgTranslations?.[language] || report.org} · {report.identifierType} {report.bin} · Модуль {report.sourceModule ?? "ВГА"}
       {!report.points.length && " · В отчёте отсутствуют пункты для выбора."}
     </p>}
     {matches && <div className="work-audit-results">
-      <p role="status">{matches.length ? "Найдено несколько отчётов. Выберите нужный." : "Аудиторский отчёт с таким номером не найден. Проверьте номер и повторите поиск."}</p>
+      <p role="status">{matches.length ? "Найдено несколько отчётов. Выберите нужный." : "Аудиторский отчёт с таким номером не найден в модулях ВГА и СВА. Проверьте номер и повторите поиск."}</p>
       {matches.map(item => <Button key={item.sourceCaseId} onClick={() => select(item)}>
         <strong>№ {item.number} от {formatDate(item.date)}</strong>
-        <span>{item.orgTranslations?.[language] || item.org} · {item.identifierType} {item.bin} · {item.issuer}</span>
+        <span>{item.orgTranslations?.[language] || item.org} · {item.identifierType} {item.bin} · {item.issuer} · Модуль {item.sourceModule ?? "ВГА"}</span>
       </Button>)}
     </div>}
   </>;

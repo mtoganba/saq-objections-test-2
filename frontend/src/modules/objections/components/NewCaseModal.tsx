@@ -263,6 +263,12 @@ export default function NewCaseModal({
     });
     delete evidenceInputs.current[pointId];
   };
+  const selectAuditReport = (report: SubjectAuditReport) => {
+    setAuditReport(report);
+    // Отметка представителя с доверенностью сделана вручную, поиск её не сбрасывает.
+    if (!isApplicantRepresentative) setIsApplicantAuditObject(true);
+    setError("");
+  };
   const clearAuditReport = () => {
     const manualPointFields = formRef.current?.querySelectorAll<HTMLTextAreaElement>('textarea[name^="pointTitle_"], textarea[name^="argument_"]');
     const hasManualText = !isAudit && Array.from(manualPointFields ?? []).some(field => field.value.trim());
@@ -270,6 +276,7 @@ export default function NewCaseModal({
       Object.keys(row.titles).length || Object.values(row.arguments).some(Boolean)
     ) || Object.values(pointEvidenceFilesByPoint).some(files => files.length);
     if (hasInput && !window.confirm("Очистить пункты, их описания, доводы и доказательства? Остальные поля обращения сохранятся.")) return false;
+    if (auditReport) setIsApplicantAuditObject(false);
     setAuditReport(undefined);
     setAuditRows({});
     setPointIds([`point${nextPointId.current++}`]);
@@ -855,7 +862,7 @@ export default function NewCaseModal({
             <div className="form-grid">
               {isAudit ? (
                 <WorkAuditReportLookup cases={state.cases} language={language} report={auditReport}
-                  onSelect={report => { setAuditReport(report); setError(""); }} onClear={clearAuditReport} />
+                  onSelect={selectAuditReport} onClear={clearAuditReport} />
               ) : (
                 <>
                   <Field field={{ name: "documentNumber", label: sourceDocumentNumberLabel, type: "text", required: true }} />
