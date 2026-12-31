@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Button, Modal, Notice } from "../../../components/ui";
 import { formatDate } from "../../../utils/dateFormat";
-import type { RecommendationLetter } from "../services/recommendationLetters";
+import {
+  signatureMark,
+  type RecommendationLetter,
+} from "../services/recommendationLetters";
 import { loadTemplate } from "../services/recommendationWord";
 
 const css = `
@@ -56,6 +59,7 @@ export function LetterPreview({
     useState<Awaited<ReturnType<typeof loadTemplate>>>();
   const [error, setError] = useState("");
   const ref = useRef<HTMLElement>(null);
+  const mark = signatureMark(letter);
   useEffect(() => {
     let current = true;
     loadTemplate(letter.kind)
@@ -142,7 +146,15 @@ export function LetterPreview({
           <div className="letter-footer">
             <div className="letter-signature">
               <div lang="kk">{letter.position}</div>
-              <div>{letter.signer}</div>
+              <div>
+                {letter.signer}
+                {mark && (
+                  <>
+                    <br />
+                    {mark}
+                  </>
+                )}
+              </div>
             </div>
             Орын.: {letter.executor}
             <br />

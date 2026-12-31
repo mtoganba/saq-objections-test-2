@@ -94,6 +94,15 @@ export function initialSubjectExecution(
   };
 }
 
+/** Подписывается только полностью заполненная печатная форма. */
+export function checkSubjectExecution(data: SubjectExecution, org: string) {
+  if (!data.result.trim() || !data.text.trim())
+    throw Error("Укажите результат исполнения и заполните ответ.");
+  if (!positionOnly(data.position, org) || !data.signer.trim())
+    throw Error("Укажите должность и Ф.И.О. подписанта.");
+}
+
+/** Объект подписывает печатную форму ЭЦП, и она сразу поступает в ДАВГА. */
 export function submitSubjectExecution(
   state: DemoState,
   id: string,
@@ -110,12 +119,9 @@ export function submitSubjectExecution(
     throw Error("Ответ по этой рекомендации уже направлен");
   const c = s.cases.find((item) => item.id === r.caseId);
   if (!c) throw Error("Обращение не найдено");
-  if (!data.result.trim() || !data.text.trim())
-    throw Error("Укажите результат исполнения и заполните ответ.");
   const cabinet = subjectCabinetRequisites(r, c);
+  checkSubjectExecution(data, cabinet.org);
   const position = positionOnly(data.position, cabinet.org);
-  if (!position || !data.signer.trim())
-    throw Error("Укажите должность и Ф.И.О. подписанта.");
 
   r.answer = data.text.trim();
   r.executionResult = data.result;
@@ -126,6 +132,7 @@ export function submitSubjectExecution(
   const letter = {
     ...subjectExecutionLetter({ ...data, position }, cabinet),
     date: s.date,
+    signedAt: s.date,
     number:
       recommendationNumber(r) +
       "-О" +
@@ -171,7 +178,7 @@ export function submitSubjectExecution(
     date: s.date,
     actor: ROLES[recipientRole],
     title: "Направлен ответ на рекомендацию",
-    text: r.executionResult,
+    text: r.executionResult.replace(/\.$/, "") + ". Подписано ЭЦП: " + letter.signer,
   });
   notifyDavgaRecommendationResponse(s, r);
   return s;

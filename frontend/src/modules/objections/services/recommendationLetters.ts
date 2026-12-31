@@ -1,5 +1,6 @@
 import type { CaseRecommendation, ObjectionCase } from "../../../types";
 import { DEMO_USER } from "../../../config";
+import { formatDate } from "../../../utils/dateFormat";
 import { auditAuthorityKazakhName } from "../../../utils/auditAuthority";
 import { dvgaHead, kvgaPrintPerson, letterPerson } from "./authorityDirectory";
 
@@ -12,9 +13,18 @@ export type RecommendationLetter = {
   body: string;
   position: string;
   signer: string;
+  /** Дата подписания ЭЦП. Пока её нет, документ остаётся неподписанным проектом. */
+  signedAt?: string;
   executor: string;
   phone?: string;
 };
+
+/** Отметка об ЭЦП под фамилией подписанта, одинаковая на экране, в печати и в Word. */
+export function signatureMark(letter: RecommendationLetter) {
+  return letter.signedAt
+    ? "Подписано ЭЦП " + formatDate(letter.signedAt)
+    : undefined;
+}
 export function recommendationAddressee(c: ObjectionCase, recipient: string) {
   switch (recipient) {
     case "КВГА":

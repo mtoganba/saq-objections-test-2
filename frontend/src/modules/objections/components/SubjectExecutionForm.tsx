@@ -8,6 +8,7 @@ import type {
 import { EXECUTION_RESULT_OPTIONS } from "../recommendationPresentation";
 import { subjectExecutionLetter } from "../services/recommendationLetters";
 import {
+  checkSubjectExecution,
   initialSubjectExecution,
   subjectCabinetRequisites,
   type SubjectExecution,
@@ -40,6 +41,7 @@ export function SubjectExecutionForm({
   const [print, setPrint] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const cabinet = subjectCabinetRequisites(r, caseItem);
   const input = useRef<HTMLInputElement>(null);
   const patch = (change: Partial<SubjectExecution>) => {
     setError("");
@@ -56,7 +58,16 @@ export function SubjectExecutionForm({
       setBusy(false);
     }
   }
-  async function send() {
+  function prepare() {
+    try {
+      checkSubjectExecution(draft, cabinet.org);
+      setError("");
+      setPrint(true);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Проверьте данные ответа.");
+    }
+  }
+  async function sign() {
     setBusy(true);
     setError("");
     try {
@@ -94,12 +105,13 @@ export function SubjectExecutionForm({
           <Notice tone="amber">{r.returnReason}</Notice>
         )}
         {print ? (
-          <LetterPreview
-            letter={subjectExecutionLetter(
-              draft,
-              subjectCabinetRequisites(r, caseItem),
-            )}
-          />
+          <>
+            <LetterPreview letter={subjectExecutionLetter(draft, cabinet)} />
+            <Notice>
+              Подписание ЭЦП имитируется. Подписанный ответ с приложениями
+              поступит в ДАВГА.
+            </Notice>
+          </>
         ) : (
           <fieldset disabled={busy}>
             <label className="field">
@@ -180,8 +192,8 @@ export function SubjectExecutionForm({
         <Button disabled={busy} onClick={close}>
           Отмена
         </Button>
-        <Button primary disabled={busy} onClick={send}>
-          Направить ответ
+        <Button primary disabled={busy} onClick={print ? sign : prepare}>
+          {print ? "Подписать и направить" : "Перейти к подписанию"}
         </Button>
       </div>
     </Modal>
